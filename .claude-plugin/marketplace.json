@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-marketplace.json",
+  "name": "gonggam-exam-report-v15",
+  "owner": { "name": "공감에듀테크" },
+  "description": "공감에듀 기출 분석 덱 ver1.5. 사이드 레일과 그림 삽입형 16:9 PNG 덱.",
+  "plugins": [
+    {
+      "name": "gonggam-exam-report-v15",
+      "displayName": "공감에듀 기출 분석 덱 ver1.5",
+      "description": "exam.json 과 대조 내용을 주면 16:9 PNG 덱이 나온다. 우리 자료 그림을 시험지 옆에 넣고 빨강 색연필 표시를 얹는다.",
+      "source": "./",
+      "category": "Education"
+    }
+  ]
+}

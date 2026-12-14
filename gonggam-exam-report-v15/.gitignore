@@ -1,0 +1,4 @@
+.gatework/
+examples/sample/*.jpg
+examples/sample/*.pdf
+__pycache__/

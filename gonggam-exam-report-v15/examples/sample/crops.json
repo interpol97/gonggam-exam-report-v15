@@ -1,0 +1,5 @@
+[
+  {"out": "o12.jpg", "pdf": "ours.pdf", "page": 1, "clip": [50, 60, 420, 190], "rings": ["call me Sunny"], "ticks": ["7."]},
+  {"out": "o31.jpg", "pdf": "ours.pdf", "page": 1, "clip": [50, 208, 420, 285], "rings": ["She still learns it"], "ticks": ["8."]},
+  {"out": "e12.jpg", "photo": "exam_photo.jpg", "box": [0, 0, 900, 420], "rings": [[30, 152, 560, 210]]}
+]

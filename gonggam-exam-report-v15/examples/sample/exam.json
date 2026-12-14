@@ -1,0 +1,199 @@
+{
+ "brand": {
+  "academy": "견본학원"
+ },
+ "meta": {
+  "school": "견본중학교",
+  "grade": "M2",
+  "grade_label": "중2",
+  "term": "2학기 기말고사",
+  "subject": "영어",
+  "total_items": 16,
+  "total_points": 51,
+  "scope": "교과서 7과 · 8과 (지어낸 견본)"
+ },
+ "study_plan": [
+  {
+   "week": "1~2주",
+   "focus": "어법",
+   "todo": "보기 고르기 어법 30문항"
+  },
+  {
+   "week": "3~4주",
+   "focus": "서답형",
+   "todo": "두 문장을 한 문장으로 바꿔 쓰기 20문항"
+  },
+  {
+   "week": "5~6주",
+   "focus": "어휘",
+   "todo": "영영풀이를 문장 속에서 구분하기"
+  },
+  {
+   "week": "7~8주",
+   "focus": "실전",
+   "todo": "시간을 재고 한 회 풀기"
+  }
+ ],
+ "items": [
+  {
+   "no": 1,
+   "type": "어휘",
+   "points": 3,
+   "difficulty": "중",
+   "source": "어휘와 문법",
+   "answer": "①",
+   "basis": "견본:어휘 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 2,
+   "type": "어휘",
+   "points": 3,
+   "difficulty": "중",
+   "source": "어휘와 문법",
+   "answer": "①",
+   "basis": "견본:어휘 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 3,
+   "type": "대화",
+   "points": 2,
+   "difficulty": "하",
+   "source": "대화문",
+   "answer": "①",
+   "basis": "견본:대화 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 4,
+   "type": "대화",
+   "points": 3,
+   "difficulty": "중",
+   "source": "대화문",
+   "answer": "①",
+   "basis": "견본:대화 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 5,
+   "type": "세부내용",
+   "points": 3,
+   "difficulty": "중",
+   "source": "7과 본문",
+   "answer": "①",
+   "basis": "견본:세부내용 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 6,
+   "type": "어법",
+   "points": 2,
+   "difficulty": "중",
+   "source": "7과 본문",
+   "answer": "①",
+   "basis": "견본:어법 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 7,
+   "type": "글의 흐름",
+   "points": 3,
+   "difficulty": "중",
+   "source": "7과 본문",
+   "answer": "①",
+   "basis": "견본:글의 흐름 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 8,
+   "type": "대의파악",
+   "points": 3,
+   "difficulty": "중상",
+   "source": "7과 본문",
+   "answer": "①",
+   "basis": "견본:대의파악 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 9,
+   "type": "어법",
+   "points": 3,
+   "difficulty": "상",
+   "source": "8과 본문",
+   "answer": "①",
+   "basis": "견본:어법 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 10,
+   "type": "빈칸추론",
+   "points": 4,
+   "difficulty": "중상",
+   "source": "8과 본문",
+   "answer": "①",
+   "basis": "견본:빈칸추론 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 11,
+   "type": "세부내용",
+   "points": 3,
+   "difficulty": "중",
+   "source": "8과 본문",
+   "answer": "①",
+   "basis": "견본:세부내용 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 12,
+   "type": "지칭추론",
+   "points": 3,
+   "difficulty": "중",
+   "source": "8과 본문",
+   "answer": "①",
+   "basis": "견본:지칭추론 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 13,
+   "type": "어법",
+   "points": 4,
+   "difficulty": "중상",
+   "source": "어휘와 문법",
+   "answer": "①",
+   "basis": "견본:어법 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 14,
+   "type": "어법",
+   "points": 3,
+   "difficulty": "중",
+   "source": "어휘와 문법",
+   "answer": "①",
+   "basis": "견본:어법 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 15,
+   "type": "서술형",
+   "points": 5,
+   "difficulty": "상",
+   "source": "8과 본문",
+   "answer": "본문참조",
+   "basis": "견본:서술형 문항",
+   "confidence": "high"
+  },
+  {
+   "no": 16,
+   "type": "서술형",
+   "points": 4,
+   "difficulty": "중",
+   "source": "어휘와 문법",
+   "answer": "본문참조",
+   "basis": "견본:서술형 문항",
+   "confidence": "high"
+  }
+ ]
+}
