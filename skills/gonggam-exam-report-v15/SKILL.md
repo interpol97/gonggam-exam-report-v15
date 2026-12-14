@@ -30,13 +30,19 @@ ver1·ver2 가 읽어 둔 `exam.json` 한 개와, 사람이 확인한 대조 내
 처음 써 보려면: `python scripts/make_sample.py` → `python scripts/hit_crop.py examples/sample/crops.json` →
 `python scripts/deck_build.py examples/sample/exam.json examples/sample/deck.json out`.
 
+## 지면에 들어가는 것
+
+챕터 알약과 밑줄 제목, 번호 동그라미 카드, 인물 패널(동그란 사진 · 이름표 · 시험 정보), 첫 막대만 짙은 가로 막대, 큼직한 레이다,
+짙은 머리 표(유형 글자색 · 최고 배점 노란 줄 · 난이도 상 붉은 줄 · 소계 줄), 서답형 배점 띠, 「여기를 보세요」 상자,
+테이프 붙인 사진틀, 더하기로 이은 학습 카드, 짙은 마무리 띠, 아래 꼬리줄(학원 · 시험 · 쪽 번호).
+
 ## 지키는 것
 
 - **「적중」 은 같은 문장이 나온 경우(A)에만 쓴다.** 같은 지문(B)과 같은 문법(C)은 따로 세고 그 이름으로 부른다. 합쳐서 한 숫자로 말하지 않는다.
 - **무엇과 대조했는지, 자료 제작일과 시험일을 적는다**(`hit_sources`). 비면 빌더가 멈춘다.
 - **확인하지 않은 짝은 넣지 않는다.** 등급 표(`hits`)에 없는 문항은 대조 장을 만들 수 없다.
 - 학생 답안이 찍힌 시험지 사진은 이름·번호가 보이지 않게 자른다. 저장소에는 실제 시험지와 학생 답안을 올리지 않는다.
-- 색은 `theme` 셋(yellow 중등 · navy 고등 · mint). 판면은 공감에듀 것이다. 남의 덱을 본떠 색·꼴을 맞추지 않는다(`references/match-rules.md` 끝).
+- 목차는 `nav` 둘(side 왼쪽 레일 · top 위쪽 탭), 색은 `theme` 셋(yellow 중등 · navy 고등 · mint). 판면은 공감에듀 것이다. 남의 덱을 본떠 색·꼴을 맞추지 않는다(`references/match-rules.md` 끝).
 - 넘치는 장, 안 뜨는 그림, 없는 등급은 빌더가 exit 1 로 막는다. 완료 판정은 `GATES-v15.md` 가 한다.
 
 ## 필요한 것

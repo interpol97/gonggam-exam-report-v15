@@ -19,13 +19,14 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 W, H = 1600, 900
-ROWS = 14  # 표 한 장에 들어가는 문항 수
+ROWS = 10  # 표 한 장에 들어가는 문항 수 (소계 줄과 알림 상자가 함께 들어간다)
+INK4 = ["#b26a00", "#2f66d0", "#6b3fc4", "#0f8a5f"]  # 표의 유형 글자색
 GRADES = {"A": "같은 문장", "B": "같은 지문 · 대화", "C": "같은 문법 · 물음 꼴"}
 HEAD = {"A": "적중", "B": "같은 지문", "C": "같은 물음 꼴"}
-THEMES = {  # 띠, 선, 글자, 강조, 옅은 면, 막대
-    "yellow": ("#fff8dc", "#ead9a0", "#3d2f00", "#d18f00", "#fff1b8", "#e0a800"),
-    "navy": ("#eef2f8", "#c9d3e6", "#14233f", "#2f5fb3", "#dfe8f7", "#4a78c8"),
-    "mint": ("#eaf6f0", "#bfe0d0", "#12382b", "#1f9d73", "#d8f0e5", "#35b58a"),
+THEMES = {  # 띠, 선, 글자, 강조, 옅은 면, 막대, 짙은 면, 짙은 면 위 글자
+    "yellow": ("#fff8dc", "#ead9a0", "#3d2f00", "#d18f00", "#fff1b8", "#e0a800", "#ffc905", "#222"),
+    "navy": ("#eef2f8", "#c9d3e6", "#14233f", "#2f5fb3", "#dfe8f7", "#4a78c8", "#2f5fb3", "#fff"),
+    "mint": ("#eaf6f0", "#bfe0d0", "#12382b", "#1f9d73", "#d8f0e5", "#35b58a", "#1f9d73", "#fff"),
 }
 esc = html.escape
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -95,12 +96,19 @@ def radar(pairs):
     return '<svg viewBox="-95 25 850 640">%s</svg>' % out
 
 
-def table(items, label):
-    rows = "".join(
-        "<tr%s><td>%s</td><td>%g</td><td>%s</td><td>%s</td><td>%s</td><td class='l'>%s</td></tr>" % (
-            ' class="kill"' if it["difficulty"] == "상" else "", label(it), it["points"], esc(it["type"]),
-            esc(it["source"]), it["difficulty"], esc(it.get("basis", "").split(":", 1)[-1].split(" — ")[0][:34]))
-        for it in items)
+def table(items, label, top):
+    kinds = []
+    for it in items:
+        if it["type"] not in kinds:
+            kinds.append(it["type"])
+    rows = ""
+    for it in items:
+        cls = "kill" if it["difficulty"] == "상" else ("top" if it["points"] == top else "")
+        rows += "<tr class='%s'><td>%s</td><td>%g점</td><td style='color:%s'><b>%s</b></td><td>%s</td><td>%s</td><td class='l'>%s</td></tr>" % (
+            cls, label(it), it["points"], INK4[kinds.index(it["type"]) % 4], esc(it["type"]), esc(it["source"]), it["difficulty"],
+            esc(it.get("basis", "").split(":", 1)[-1].split(" — ")[0][:34]))
+    rows += "<tr class='sum'><td>소계</td><td>%g점</td><td colspan='4'>%s ~ %s 합계</td></tr>" % (
+        sum(i["points"] for i in items), label(items[0]), label(items[-1]))
     return ("<table><thead><tr><th>문항</th><th>배점</th><th>유형</th><th>출처</th><th>난이도</th><th>본 것</th></tr></thead>"
             "<tbody>%s</tbody></table>" % rows)
 
@@ -114,38 +122,45 @@ def pages(exam, deck, base):
     src = agg(items, "source")
     hits = deck.get("hits", [])
     nav = ["시험 범위", "출제 경향", "문항별 분석"] + (["우리 자료 대조"] if hits else []) + ["등급을 가른 문항", "다음 학습"]
+    brand = deck.get("brand") or exam["brand"]["academy"]
+    where = "%s %s · %s %s" % (meta["school"], meta.get("grade_label", ""), meta["term"], meta["subject"])
+    layout = deck.get("nav", "side")
     out = []
     uri = lambda p: "file:///" + os.path.join(base, p).replace(os.sep, "/")  # noqa: E731
+    face = '<span class="face"><img src="%s"></span>' % uri(deck["portrait"]) if deck.get("portrait") else ""
 
     def page(chapter, title, body, sub=""):
         ch = nav.index(chapter)
         rail = "".join('<li class="%s"><i>%d</i>%s</li>' % ("on" if k == ch else "", k + 1, n) for k, n in enumerate(nav))
-        out.append('<div class="pg"><aside><b>%s</b><em>%s %s<br>%s %s</em><ul>%s</ul><s>@@</s></aside>'
-                   '<main><h1>%s</h1><p class="sub">%s</p>%s</main></div>' % (
-                       esc(deck.get("brand") or exam["brand"]["academy"]), esc(meta["school"]), esc(meta.get("grade_label", "")),
-                       esc(meta["term"]), esc(meta["subject"]), rail, esc(title), esc(sub), body))
+        out.append('<div class="pg %s"><aside><b>%s</b><em>%s</em><ul>%s</ul></aside>'
+                   '<main><span class="chap">CHAPTER %02d</span><h1>%s</h1><p class="sub">%s</p><div class="body">%s</div>'
+                   '<footer><span>%s · %s 기출 분석</span><b>@@</b></footer></main></div>' % (
+                       layout, esc(brand), esc(where), rail, ch + 1, esc(title), esc(sub), body, esc(brand), esc(where)))
 
-    def say(pair):
+    def say(pair, big=False):
         if not pair:
             return ""
-        face = '<img src="%s">' % uri(deck["portrait"]) if deck.get("portrait") else ""
-        return '<div class="say">%s<div><b>%s</b><p>%s</p></div></div>' % (face, esc(pair[0]), esc(pair[1]))
+        return '<div class="say%s">%s<div><b>%s</b><p>%s</p></div></div>' % (" big" if big else "", face, esc(pair[0]), esc(pair[1]))
+
+    def look(text, chips=""):
+        return '<div class="look"><b>여기를 보세요</b>%s<p>%s</p></div>' % (chips, esc(text)) if text else ""
 
     # 시험 범위
     units = deck.get("units", {})
-    tiles = [("%g점" % sum(i["points"] for i in choice), "선택형 %d문항" % len(choice)),
-             ("%g점" % sum(i["points"] for i in written), "서답형 %d문항" % len(written)),
-             ("%d문항" % len(items), "모두 %g점" % sum(i["points"] for i in items))] + [tuple(t) for t in deck.get("tiles", [])][:1]
-    rows = "".join('<div class="src"><em>%s</em><b>%s</b><span><i style="width:%d%%"></i></span><u>%d문항 %g점</u></div>' % (
-        esc(units.get(n, "")), esc(n), int(v[0] / src[0][1][0] * 100), v[1], v[0]) for n, v in src[:6])
-    page("시험 범위", "시험에 나온 범위", '<div class="tiles n%d">%s</div><div class="srcs">%s</div>' % (
-        len(tiles), "".join('<div class="tile"><b>%s</b><span>%s</span></div>' % (esc(a), esc(b)) for a, b in tiles), rows),
-        deck.get("scope_note", meta.get("scope", "")))
+    cards = "".join('<div class="rc"><i>%d</i><b>%s</b><u>%d문항 · %g점</u><p>%s</p></div>' % (
+        k + 1, esc(n), v[1], v[0], esc(units.get(n, ""))) for k, (n, v) in enumerate(src[:6]))
+    info = ["선택형 %d + 서답형 %d" % (len(choice), len(written)), "모두 %d문항 · %g점" % (len(items), sum(i["points"] for i in items))]
+    info += ["%s %s" % (a, b) for a, b in deck.get("tiles", [])] + list(deck.get("exam_info", []))
+    panel = '<div class="panel">%s%s<div class="info">%s</div></div>' % (
+        face, '<strong>%s</strong>' % esc(deck["analyst"]) if deck.get("analyst") else "", "".join("<p>%s</p>" % esc(x) for x in info[:5]))
+    page("시험 범위", "시험에 나온 범위", '<div class="scope"><div class="rcs">%s</div>%s</div>' % (cards, panel),
+         deck.get("scope_note", meta.get("scope", "")))
     # 출제 경향
-    tone = ["var(--bar)", "var(--soft)", "#b9cf8a", "#cfcfcf", "#e7c6b8", "#c7d6ea"]
-    stack = "".join('<i style="flex:%g;background:%s">%s %g</i>' % (v[0], tone[k], esc(n), v[0]) for k, (n, v) in enumerate(src[:6]))
-    finds = "".join('<div><i>%02d</i><b>%s</b><p>%s</p></div>' % (k + 1, esc(a), esc(b)) for k, (a, b) in enumerate(deck.get("findings", [])[:4]))
-    page("출제 경향", "출처별 배점과 총평", '<div class="stack">%s</div><div class="finds">%s</div>' % (stack, finds), "점수가 어디에서 나왔는지")
+    bars = "".join('<div class="%s"><b>%s<small>%d문항</small></b><span><i style="width:%d%%"></i></span><em>%g점</em></div>' % (
+        "first" if k == 0 else "", esc(n), v[1], int(v[0] / src[0][1][0] * 100), v[0]) for k, (n, v) in enumerate(src[:6]))
+    finds = "".join('<div><i>%d</i><b>%s</b><p>%s</p></div>' % (k + 1, esc(a), esc(b)) for k, (a, b) in enumerate(deck.get("findings", [])[:4]))
+    page("출제 경향", "출처별 배점과 총평", '<div class="trend"><div class="box"><h3>출처별 배점<u>모두 %g점</u></h3><div class="hb big">%s</div></div>'
+         '<div class="finds">%s</div></div>' % (sum(i["points"] for i in items), bars, finds), "점수가 어디에서 나왔는지")
     types = [(k, v[0]) for k, v in agg(choice, "type")][:9]
     wt = [tuple(x) for x in (deck.get("written_types") or [(k, v[0]) for k, v in agg(written, "source")])] if written else []
     draw = lambda pairs: radar(pairs) if len(pairs) >= 3 else hbars(pairs)  # noqa: E731
@@ -153,12 +168,19 @@ def pages(exam, deck, base):
     page("출제 경향", "유형별 배점", '<div class="radars%s"><div><h3>선택형 %g점</h3>%s</div>%s</div>' % (
         "" if len(wt) >= 3 else " one", sum(i["points"] for i in choice), draw(types), right), "어떤 물음이 몇 점이었는지")
     # 문항별 분석
-    name = lambda i: "서답형 %d" % (i["no"] - first_written + 1) if i["type"] == "서술형" else i["no"]  # noqa: E731
-    chunks = [choice[k:k + ROWS] for k in range(0, len(choice), ROWS)] + ([written] if written else [])
+    name = lambda i: "서답형 %d" % (i["no"] - first_written + 1) if i["type"] == "서술형" else "%d번" % i["no"]  # noqa: E731
+    top = max(i["points"] for i in choice) if choice else 0
+    notes = deck.get("table_notes", [])
+    chunks = [choice[k:k + ROWS] for k in range(0, len(choice), ROWS)]
     for k, part in enumerate(chunks):
-        tail = say(deck.get("say")) if part is written and len(part) <= 6 else ""
-        page("문항별 분석", "문항별 분석 %d" % (k + 1), table(part, name) + tail,
-             "%s ~ %s · 붉은 줄은 난이도 상" % (name(part[0]), name(part[-1])))
+        page("문항별 분석", "문항별 분석 %d" % (k + 1), table(part, name, top) + look(notes[k] if k < len(notes) else ""),
+             "%s ~ %s · 노란 줄은 %g점 문항, 붉은 줄은 난이도 상" % (name(part[0]), name(part[-1]), top))
+    if written:
+        tone = ["var(--solid)", "var(--dark)", "var(--bar)", "var(--soft)"]
+        seg = "".join('<i style="flex:%g;background:%s;color:%s">서답형 %d · %g점</i>' % (
+            w["points"], tone[k % 4], "var(--solid)" if k % 4 == 1 else "var(--dark)", k + 1, w["points"]) for k, w in enumerate(written))
+        page("문항별 분석", "서답형 %d문항 분석" % len(written), '<div class="seg">%s</div>' % seg + table(written, name, 0) + say(deck.get("say")),
+             "서답형 %g점" % sum(i["points"] for i in written))
     # 우리 자료 대조
     if hits:
         def total(g):
@@ -169,8 +191,8 @@ def pages(exam, deck, base):
             esc(h["exam"]), h["points"], esc(h.get("unit", "")), esc(h["what"]), esc(h["ours"]), h["grade"], GRADES[h["grade"]])
             for h in sorted(hits, key=lambda h: h["grade"])[:12])
         page("우리 자료 대조", "우리 자료와 실제 시험 대조",
-             '<div class="tiles n3 t3">%s</div><table class="hit"><thead><tr><th>시험 문항</th><th>배점</th><th>단원</th><th>실제 출제</th>'
-             '<th>우리 자료</th><th>일치</th></tr></thead><tbody>%s</tbody></table><p class="foot s">%s</p>' % (tl, tr, esc(deck["hit_sources"])),
+             '<div class="tiles">%s</div><table class="hit"><thead><tr><th>시험 문항</th><th>배점</th><th>단원</th><th>실제 출제</th>'
+             '<th>우리 자료</th><th>일치</th></tr></thead><tbody>%s</tbody></table><p class="foot">%s</p>' % (tl, tr, esc(deck["hit_sources"])),
              "같은 문장, 같은 지문, 문법만 같은 것을 나누어 셉니다")
     count = 0
     for c in deck.get("compares", []):
@@ -184,19 +206,20 @@ def pages(exam, deck, base):
             title = "%s · %s" % (HEAD[c["grade"]], c["exam"])
         side = lambda lab, cls, imgs: '<section class="%s"><h4>%s</h4>%s</section>' % (cls, lab, "".join(  # noqa: E731
             '<figure><img src="%s"><figcaption>%s</figcaption></figure>' % (uri(s), esc(cap)) for s, cap in imgs))
-        chips = "".join("<span><em>%s</em>%s</span>" % (k, esc(c.get(f, ""))) for k, f in (("단원", "unit"), ("출제 유형", "type"), ("일치", "match")))
+        chips = '<div class="chips">%s</div>' % "".join(
+            "<span><em>%s</em>%s</span>" % (k, esc(c.get(f, ""))) for k, f in (("단원", "unit"), ("출제 유형", "type"), ("일치", "match")))
         page("등급을 가른 문항" if killer else "우리 자료 대조", title,
-             '<div class="cmp">%s%s</div><div class="chips">%s</div><p class="why">%s</p>' % (
-                 side("우리 자료", "our", c["ours"]), side("실제 시험", "exm", c["real"]), chips, esc(c["note"])), c.get("sub", ""))
+             '<div class="cmp">%s%s</div>%s' % (side("우리 자료", "our", c["ours"]), side("실제 시험", "exm", c["real"]), look(c["note"], chips)),
+             c.get("sub", ""))
     if not any(c.get("chapter") == "killer" for c in deck.get("compares", [])):
         kills = [i for i in items if i["difficulty"] == "상"]
         if not kills:
             kills = sorted(items, key=lambda i: -i["points"])[:3]
-        page("등급을 가른 문항", "등급을 가른 문항", table(kills, name), "난이도 상, 없으면 배점이 큰 문항")
+        page("등급을 가른 문항", "등급을 가른 문항", table(kills[:ROWS], name, 0), "난이도 상, 없으면 배점이 큰 문항")
     # 다음 학습
     cards = "".join('<div><i>%d</i><b>%s</b><p>%s</p></div>' % (k + 1, esc(a), esc(b)) for k, (a, b) in enumerate(deck.get("cards", [])[:3]))
     if cards:
-        page("다음 학습", "다음 시험까지", '<div class="cards">%s</div>%s' % (cards, say(deck.get("closing"))), "갈린 자리부터 메웁니다")
+        page("다음 학습", "다음 시험까지", '<div class="cards">%s</div>%s' % (cards, say(deck.get("closing"), True)), "갈린 자리부터 메웁니다")
     weeks = "".join('<div><i>%s</i><b>%s</b><p>%s</p></div>' % (esc(w["week"]), esc(w["focus"]), esc(w["todo"])) for w in exam.get("study_plan", [])[:8])
     if weeks:
         page("다음 학습", "학습 계획", '<div class="weeks">%s</div>' % weeks, "주마다 한 가지")
@@ -213,8 +236,8 @@ def render(doc, outdir):
         tab = browser.new_page(viewport={"width": W, "height": H})
         tab.goto("file:///" + path.replace(os.sep, "/"))
         tab.wait_for_timeout(2500)
-        bad = tab.evaluate("[...document.querySelectorAll('.pg main')].map((m,i)=>[i+1,m.scrollHeight>%d,"
-                           "[...m.querySelectorAll('img')].some(x=>!x.naturalWidth)]).filter(r=>r[1]||r[2])" % H)
+        bad = tab.evaluate("[...document.querySelectorAll('.pg main')].map((m,i)=>[i+1,m.scrollHeight>m.clientHeight+1||m.querySelector('.body').scrollHeight>m.querySelector('.body').clientHeight+1,"
+                           "[...m.querySelectorAll('img')].some(x=>!x.naturalWidth)]).filter(r=>r[1]||r[2])")
         shots = tab.query_selector_all(".pg")
         for k, el in enumerate(shots):
             el.screenshot(path=os.path.join(outdir, "%02d.png" % (k + 1)))
@@ -227,12 +250,14 @@ def build(exam_path, deck_path, outdir):
     deck = json.load(io.open(deck_path, encoding="utf-8"))
     base = os.path.dirname(os.path.abspath(deck_path))
     theme = deck.get("theme", "yellow")
+    if deck.get("nav", "side") not in ("side", "top"):
+        stop("nav 는 side(왼쪽 레일) 또는 top(위쪽 탭)입니다")
     if theme not in THEMES:
         stop("theme 은 %s 가운데 하나입니다" % " · ".join(THEMES))
     check(deck, base)
     pg = pages(exam, deck, base)
     css = io.open(os.path.join(HERE, "..", "assets", "deck.css"), encoding="utf-8").read()
-    var = ":root{--band:%s;--line:%s;--ink:%s;--accent:%s;--soft:%s;--bar:%s}" % THEMES[theme]
+    var = ":root{--band:%s;--line:%s;--ink:%s;--accent:%s;--soft:%s;--bar:%s;--solid:%s;--on:%s;--dark:#222}" % THEMES[theme]
     doc = "<!doctype html><meta charset=utf-8><style>%s%s</style>%s" % (
         css, var, "".join(p.replace("@@", "%02d / %02d" % (k + 1, len(pg))) for k, p in enumerate(pg)))
     n, bad = render(doc, os.path.abspath(outdir))

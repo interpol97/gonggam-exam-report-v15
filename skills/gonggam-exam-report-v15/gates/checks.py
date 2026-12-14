@@ -1,4 +1,4 @@
-"""게이트가 부르는 작은 검사 셋.  python gates/checks.py <crop_stop|title|names>"""
+"""게이트가 부르는 작은 검사 넷.  python gates/checks.py <crop_stop|title|names|topnav>"""
 import io
 import json
 import os
@@ -50,7 +50,24 @@ def names():
     print("names ok (%s · 다른 버전 %d개와 겹치지 않음)" % (name, len(taken)))
 
 
+def topnav():
+    """nav: top 으로도 견본이 넘침 없이 구워진다."""
+    deck = json.load(io.open(os.path.join(SAMPLE, "deck.json"), encoding="utf-8"))
+    deck["nav"] = "top"
+    alt = os.path.join(SAMPLE, "_top.json")
+    io.open(alt, "w", encoding="utf-8").write(json.dumps(deck, ensure_ascii=False))
+    try:
+        run = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "deck_build.py"), os.path.join(SAMPLE, "exam.json"), alt,
+                              os.path.join(ROOT, ".gatework", "top")], capture_output=True)
+    finally:
+        os.remove(alt)
+    doc = io.open(os.path.join(ROOT, ".gatework", "top", "deck.html"), encoding="utf-8").read() if run.returncode == 0 else ""
+    if run.returncode != 0 or 'class="pg top"' not in doc:
+        sys.exit("실패: 위쪽 탭 판이 구워지지 않았습니다")
+    print("topnav ok (위쪽 탭 %d장)" % doc.count('class="pg top"'))
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
-    {"crop_stop": crop_stop, "title": title, "names": names}[sys.argv[1]]()
+    {"crop_stop": crop_stop, "title": title, "names": names, "topnav": topnav}[sys.argv[1]]()
