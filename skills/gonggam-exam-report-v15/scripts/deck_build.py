@@ -23,6 +23,7 @@ ROWS = 10  # 표 한 장에 들어가는 문항 수 (소계 줄과 알림 상자
 INK4 = ["#b26a00", "#2f66d0", "#6b3fc4", "#0f8a5f"]  # 표의 유형 글자색
 GRADES = {"A": "같은 문장", "B": "같은 지문 · 대화", "C": "같은 문법 · 물음 꼴"}
 HEAD = {"A": "적중", "B": "같은 지문", "C": "같은 물음 꼴"}
+VERDICTS = ("원전", "변형", "새로 쓴 글", "미확인")  # references/source-probe.md §3
 THEMES = {  # 띠, 선, 글자, 강조, 옅은 면, 막대, 짙은 면, 짙은 면 위 글자
     "yellow": ("#fff8dc", "#ead9a0", "#3d2f00", "#d18f00", "#fff1b8", "#e0a800", "#ffc905", "#222"),
     "navy": ("#eef2f8", "#c9d3e6", "#14233f", "#2f5fb3", "#dfe8f7", "#4a78c8", "#2f5fb3", "#fff"),
@@ -62,6 +63,17 @@ def check(deck, base):
         for src, _ in c["ours"] + c["real"]:
             if not os.path.isfile(os.path.join(base, src)):
                 stop("그림이 없습니다: %s" % src)
+    outside = deck.get("outside")
+    if outside:
+        if not outside.get("note"):
+            stop("outside.note(무엇과 맞대어 범위 밖이라고 했는지)가 비었습니다")
+        for r in outside.get("rows", []):
+            if r.get("verdict") not in VERDICTS:
+                stop("outside 의 판정은 %s 뿐입니다: %s" % (" · ".join(VERDICTS), r.get("exam")))
+            if r["verdict"] in ("원전", "변형") and not r.get("source"):
+                stop("outside 「%s」 판정이 %s 인데 출처(source)가 비었습니다" % (r.get("exam"), r["verdict"]))
+            if r.get("img") and not os.path.isfile(os.path.join(base, r["img"])):
+                stop("그림이 없습니다: %s" % r["img"])
     if deck.get("hits") and not deck.get("hit_sources"):
         stop("hit_sources(무엇과 대조했는지, 자료 제작일과 시험일)가 비었습니다")
 
@@ -181,6 +193,22 @@ def pages(exam, deck, base):
             w["points"], tone[k % 4], "var(--solid)" if k % 4 == 1 else "var(--dark)", k + 1, w["points"]) for k, w in enumerate(written))
         page("문항별 분석", "서답형 %d문항 분석" % len(written), '<div class="seg">%s</div>' % seg + table(written, name, 0) + say(deck.get("say")),
              "서답형 %g점" % sum(i["points"] for i in written))
+    # 범위 밖 지문 출처
+    rows = (deck.get("outside") or {}).get("rows", [])
+    if rows:
+        found = [r for r in rows if r["verdict"] in ("원전", "변형")]
+        tl = "".join('<div class="tile%s"><b>%d문항 %g점</b><span>%s</span></div>' % (cls, len(part), sum(r["points"] for r in part), cap)
+                     for cls, part, cap in (("", rows, "범위 밖 지문"), (" gB", found, "출처를 찾은 지문"),
+                                            (" gC", [r for r in rows if r not in found], "찾지 못했거나 새로 쓴 글")))
+        tr = "".join('<tr><td>%s</td><td>%g</td><td><i class="g%s">%s</i></td><td class="l">%s</td><td class="l">%s</td></tr>' % (
+            esc(r["exam"]), r["points"], "B" if r in found else "C", r["verdict"], esc(r.get("source", "")), esc(r.get("changed", "")))
+            for r in rows[:6])
+        figs = "".join('<figure><img src="%s"><figcaption>%s · %s</figcaption></figure>' % (uri(r["img"]), esc(r["exam"]), esc(r.get("source", r["verdict"])))
+                       for r in rows[:3] if r.get("img"))
+        page("문항별 분석", "범위 밖 지문 출처",
+             '<div class="tiles">%s</div><table class="hit"><thead><tr><th>시험 문항</th><th>배점</th><th>판정</th><th>출처</th>'
+             '<th>학교가 바꾼 것</th></tr></thead><tbody>%s</tbody></table><div class="srcs">%s</div><p class="foot">%s</p>' % (
+                 tl, tr, figs, esc(deck["outside"]["note"])), "범위 자료에 없던 글이 어디서 왔는지")
     # 우리 자료 대조
     if hits:
         def total(g):
@@ -279,20 +307,27 @@ def selftest():
     deck = json.load(io.open(os.path.join(sample, "deck.json"), encoding="utf-8"))
     caught = []
     with tempfile.TemporaryDirectory() as tmp:
-        long = dict(deck, portrait=None, compares=[], hits=[], findings=[["길게 " * 40, "넘치는 글 " * 400]] * 4)
+        long = dict(deck, portrait=None, compares=[], hits=[], outside=None, findings=[["길게 " * 40, "넘치는 글 " * 400]] * 4)
         io.open(os.path.join(tmp, "long.json"), "w", encoding="utf-8").write(json.dumps(long, ensure_ascii=False))
         _, bad = build(exam, os.path.join(tmp, "long.json"), os.path.join(tmp, "a"))
         caught.append(any(r[1] for r in bad))
-        lie = dict(deck, portrait=None, compares=[], hits=[dict(deck["hits"][0], grade="S")])
+        lie = dict(deck, portrait=None, compares=[], outside=None, hits=[dict(deck["hits"][0], grade="S")])
         io.open(os.path.join(tmp, "lie.json"), "w", encoding="utf-8").write(json.dumps(lie, ensure_ascii=False))
         try:
             build(exam, os.path.join(tmp, "lie.json"), os.path.join(tmp, "b"))
             caught.append(False)
         except SystemExit:
             caught.append(True)
+        guess = dict(deck, portrait=None, compares=[], hits=[], outside={"note": "견본", "rows": [{"exam": "1번", "points": 3, "verdict": "확실"}]})
+        io.open(os.path.join(tmp, "guess.json"), "w", encoding="utf-8").write(json.dumps(guess, ensure_ascii=False))
+        try:
+            build(exam, os.path.join(tmp, "guess.json"), os.path.join(tmp, "c"))
+            caught.append(False)
+        except SystemExit:
+            caught.append(True)
     if not all(caught):
-        stop("양성 대조 실패 (넘침 잡음 %s · 없는 등급 잡음 %s)" % tuple(caught))
-    print("selftest ok (넘치는 장과 없는 등급을 모두 잡았습니다)")
+        stop("양성 대조 실패 (넘침 잡음 %s · 없는 등급 잡음 %s · 없는 출처 판정 잡음 %s)" % tuple(caught))
+    print("selftest ok (넘치는 장, 없는 등급, 없는 출처 판정을 모두 잡았습니다)")
 
 
 def main(argv):

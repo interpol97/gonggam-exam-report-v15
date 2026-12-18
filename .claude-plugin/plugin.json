@@ -1,6 +1,6 @@
 {
   "name": "gonggam-exam-report-v15",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "description": "공감에듀 기출 분석 덱 ver1.5. exam.json 과 대조 내용을 주면 사이드 레일이 있는 16:9 PNG 덱이 나온다. 우리 자료 그림을 실제 시험지 옆에 넣고 짝이 되는 자리에 빨강 색연필 표시를 얹는다. ver1(gonggam-exam-report) · ver2(gonggam-exam-report-v2)와 이름이 달라 함께 깔 수 있다.",
   "author": { "name": "공감에듀테크" },
   "keywords": ["기출분석", "덱", "슬라이드", "적중대조", "공감에듀"],
