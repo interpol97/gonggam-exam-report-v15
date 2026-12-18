@@ -21,6 +21,7 @@ ver1·ver2 가 읽어 둔 `exam.json` 한 개와, 사람이 확인한 대조 내
 1. **exam.json 을 받는다.** 없으면 ver1 이나 ver2 로 시험지를 먼저 읽는다.
 2. **대조한다.** 우리 자료(동형 모의고사·직보·문법 문제집 등)의 원고나 PDF 에서 시험 문항과 짝이 되는 자리를 찾는다.
    등급은 `references/match-rules.md` 의 셋(A·B·C)뿐이다. **글자를 찾아보고 눈으로 맞댄 것만** 적는다.
+   범위 자료에 없는 지문이 있으면 `references/source-probe.md` 대로 출처를 찾고 작업 폴더에 `외부지문_출처.md` 를 남긴다.
 3. **자른다.** `crops.json` 을 쓰고 `python scripts/hit_crop.py crops.json`.
    PDF 는 찾을 글자를 주면 그 자리에 동그라미와 체크가 얹힌다. 사진은 화소 상자를 준다. 잘린 그림은 반드시 열어 본다.
 4. **deck.json 을 쓴다.** 꼴은 `references/deck-json.md`. 제목의 「적중」 은 적지 않는다. 등급 A 인 장에만 빌더가 붙인다.
